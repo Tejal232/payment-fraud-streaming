@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+      - name: Lint
+        run: ruff check src tests
+      - name: Type check
+        run: mypy src
+        continue-on-error: true   # typing strictness ramps up week by week
+      - name: Tests (fast, no broker needed)
+        run: pytest -m "not slow" --cov=fraudstream --cov-report=term-missing
+      - name: Smoke backtest on synthetic data
+        run: |
+          python -m fraudstream.producer.generate --synthetic --limit 5000 --out artifacts/synthetic.parquet
+          python -m fraudstream.backtest.replay --parquet artifacts/synthetic.parquet --out artifacts/report.json --quick

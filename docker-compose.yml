@@ -1,0 +1,73 @@
+# Local $0 substitute for AWS Kinesis/Lambda. Same contracts as the AWS path.
+services:
+  redpanda:
+    image: redpandadata/redpanda:v24.1.7
+    command:
+      - redpanda start
+      - --overprovisioned
+      - --smp=1
+      - --memory=512M
+      - --reserve-memory=0M
+      - --node-id=0
+      - --check=false
+      - --kafka-addr PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr PLAINTEXT://redpanda:9092
+    ports: ["9092:9092"]
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "info"]
+      interval: 10s
+      retries: 12
+    volumes: ["redpanda-data:/var/lib/redpanda/data"]
+
+  topic-init:
+    image: redpandadata/redpanda:v24.1.7
+    depends_on: { redpanda: { condition: service_healthy } }
+    command: >
+      sh -c "for t in transactions features scores alerts labels; do
+      rpk topic create $$t --brokers redpanda:9092 -p 1 -c cleanup.policy=compact,delete 2>/dev/null || true; done"
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    command: ["uvicorn", "fraudstream.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    env_file: [.env]
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+      REDIS_URL: redis://redis:6379/0
+    ports: ["8000:8000"]
+    depends_on:
+      topic-init: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: .
+    command: ["python", "-m", "fraudstream.scorer.engine"]
+    env_file: [.env]
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      topic-init: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  producer:
+    build: .
+    command: ["python", "-m", "fraudstream.producer.generate", "--csv", "artifacts/data/creditcard.csv", "--events-per-second", "200"]
+    env_file: [.env]
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+    volumes: ["./artifacts:/app/artifacts"]
+    depends_on:
+      topic-init: { condition: service_completed_successfully }
+    profiles: ["demo"]
+
+volumes:
+  redpanda-data:

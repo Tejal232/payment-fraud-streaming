@@ -5,6 +5,7 @@ pyarrow>=15.0
 scikit-learn>=1.4
 torch>=2.2
 fastapi>=0.110
+pydantic>=2.7
 uvicorn[standard]>=0.29
 redis>=5.0
 kafka-python-ng>=2.2

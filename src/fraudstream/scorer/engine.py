@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections import deque
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
@@ -23,11 +24,22 @@ from fraudstream.stream.records import FeatureSnapshot, ScoreRecord
 
 
 class ScoreEngine:
+    """Fuses detector outputs into one alertable score.
+
+    Each member keeps a rolling window of the scores it has already emitted, and
+    fusion ranks against that history rather than the current batch. Without it a
+    one-event poll -- the normal shape of a trickle stream, and the only shape the
+    prequential replay uses -- would fuse every transaction to the same 0.5.
+    """
+
     def __init__(self, detectors: Sequence[Detector], weights: dict[str, float],
-                 feature_names: Sequence[str] = FEATURE_NAMES) -> None:
+                 feature_names: Sequence[str] = FEATURE_NAMES,
+                 reference_size: int = 4096) -> None:
         self.detectors = list(detectors)
         self.weights = weights
         self.feature_names = list(feature_names)
+        self.reference_size = int(reference_size)
+        self._refs: dict[str, deque[float]] = {}
 
     @classmethod
     def from_registry(cls, settings: Settings | None = None) -> ScoreEngine:
@@ -35,6 +47,13 @@ class ScoreEngine:
         reg = Registry(settings.model_dir)
         detectors = [reg.load_detector(name) for name in ("iforest", "ae", "mlp")]
         return cls(detectors, settings.fusion_weights)
+
+    def _reference(self, name: str) -> np.ndarray | None:
+        """This member's recent scores, empty until enough stream has passed."""
+        buf = self._refs.get(name)
+        if not buf:
+            return None
+        return np.fromiter(buf, dtype=np.float64, count=len(buf))
 
     def score_batch(self, snaps: list[FeatureSnapshot]) -> list[ScoreRecord]:
         """Vectorized: build matrix, per-model scores, rank fusion.
@@ -55,7 +74,15 @@ class ScoreEngine:
         if trained:
             # fuse only trained members; an untrained detector emits zeros and
             # would anchor the middle of every fused score
-            fused = fuse({k: per_model[k] for k in trained}, self.weights)
+            fused = fuse(
+                {k: per_model[k] for k in trained},
+                self.weights,
+                {k: self._reference(k) for k in trained},
+            )
+            # Published after ranking, so an event is never ranked against itself.
+            for k in trained:
+                buf = self._refs.setdefault(k, deque(maxlen=self.reference_size))
+                buf.extend(float(v) for v in np.asarray(per_model[k]).ravel())
         else:
             fused = np.array([heuristic_score(s.features) for s in snaps])
             per_model["heuristic"] = fused

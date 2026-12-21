@@ -59,8 +59,16 @@ def run_alert_loop(client: JsonClient, budget: AlertBudgetController,
             continue
         idle = 0
         budget.observe(len(batch))
-        for raw in batch:
-            rec = ScoreRecord.from_dict(raw)
+        # Spend the bucket highest-score first. Candidates above the gate outnumber
+        # the tokens by design, so polling order would hand the alert budget to
+        # whichever ordinary transaction the broker delivered first and starve the
+        # ones the ensemble was most sure about.
+        recs = sorted(
+            (ScoreRecord.from_dict(raw) for raw in batch),
+            key=lambda r: r.per_model.get("fused", 0.0),
+            reverse=True,
+        )
+        for rec in recs:
             if rec.per_model.get("fused", 0.0) >= 0.5 and budget.try_alert(rec.ts):
                 alert = AlertRecord(txn_id=rec.txn_id, ts=rec.ts,
                                     score=rec.per_model["fused"], reason="model")

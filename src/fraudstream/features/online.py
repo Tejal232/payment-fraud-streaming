@@ -12,7 +12,8 @@ already compatible, RedisJsonStore is sketched for Week 2.
 """
 from __future__ import annotations
 
-from typing import Iterable, Protocol
+from collections.abc import Iterable
+from typing import Protocol
 
 from fraudstream.features.transforms import WindowAgg, build_features
 from fraudstream.stream.records import FeatureSnapshot, Transaction

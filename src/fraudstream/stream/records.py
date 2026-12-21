@@ -31,7 +31,7 @@ class Transaction:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "Transaction":
+    def from_dict(cls, d: dict[str, Any]) -> Transaction:
         return cls(**{k: v for k, v in d.items() if k in cls.__dataclass_fields__})
 
 
@@ -55,7 +55,7 @@ class FeatureSnapshot:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "FeatureSnapshot":
+    def from_dict(cls, d: dict[str, Any]) -> FeatureSnapshot:
         return cls(**{k: v for k, v in d.items() if k in cls.__dataclass_fields__})
 
 
@@ -72,7 +72,7 @@ class ScoreRecord:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "ScoreRecord":
+    def from_dict(cls, d: dict[str, Any]) -> ScoreRecord:
         return cls(**{k: v for k, v in d.items() if k in cls.__dataclass_fields__})
 
 
@@ -89,7 +89,7 @@ class AlertRecord:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "AlertRecord":
+    def from_dict(cls, d: dict[str, Any]) -> AlertRecord:
         return cls(**{k: v for k, v in d.items() if k in cls.__dataclass_fields__})
 
 
@@ -113,5 +113,5 @@ class DelayedLabel:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "DelayedLabel":
+    def from_dict(cls, d: dict[str, Any]) -> DelayedLabel:
         return cls(**{k: v for k, v in d.items() if k in cls.__dataclass_fields__})

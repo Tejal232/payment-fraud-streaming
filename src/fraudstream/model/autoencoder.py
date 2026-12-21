@@ -38,7 +38,7 @@ class AutoencoderDetector:
         self._sigma: np.ndarray | None = None
         self._train_ref: np.ndarray | None = None  # reference errors for ranking
 
-    def fit(self, x: np.ndarray) -> "AutoencoderDetector":
+    def fit(self, x: np.ndarray) -> AutoencoderDetector:
         import torch
 
         torch.manual_seed(self.seed)

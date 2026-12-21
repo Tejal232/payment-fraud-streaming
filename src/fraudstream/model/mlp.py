@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 
 
-def focal_loss_ce(logits: "object", y: "object", gamma: float = 2.0, alpha: float = 0.75) -> "object":
+def focal_loss_ce(logits: object, y: object, gamma: float = 2.0, alpha: float = 0.75) -> object:
     """Binary focal loss on raw logits (torch tensor). alpha up-weights fraud."""
     import torch
     import torch.nn.functional as F
@@ -54,7 +54,7 @@ class FraudMLPDetector:
         self._mu: np.ndarray | None = None
         self._sigma: np.ndarray | None = None
 
-    def fit(self, x: np.ndarray, y: np.ndarray, steps: int = 200, batch: int = 256) -> "FraudMLPDetector":
+    def fit(self, x: np.ndarray, y: np.ndarray, steps: int = 200, batch: int = 256) -> FraudMLPDetector:
         """Offline warm-up on matured (time-ordered!) labeled window."""
         import torch
 

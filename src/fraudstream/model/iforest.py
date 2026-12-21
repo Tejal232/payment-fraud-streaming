@@ -14,12 +14,12 @@ class IsolationForestDetector:
     def __init__(self, version: str = "v0", n_estimators: int = 200, contamination: float = 0.01,
                  random_state: int = 42) -> None:
         self.version = version
-        self._params = dict(
-            n_estimators=n_estimators, contamination=contamination, random_state=random_state
-        )
+        self._params = {
+            "n_estimators": n_estimators, "contamination": contamination, "random_state": random_state
+        }
         self._model = None  # sklearn.isolation_forest.IsolationForest, set by fit()
 
-    def fit(self, x: np.ndarray) -> "IsolationForestDetector":
+    def fit(self, x: np.ndarray) -> IsolationForestDetector:
         """Offline warm-up on a reference window (e.g. first train-days)."""
         from sklearn.ensemble import IsolationForest
 

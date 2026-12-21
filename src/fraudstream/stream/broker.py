@@ -14,7 +14,8 @@ from __future__ import annotations
 
 import json
 from collections import deque
-from typing import Any, Iterable, Protocol
+from collections.abc import Iterable
+from typing import Any, Protocol
 
 
 class JsonClient(Protocol):
@@ -76,7 +77,7 @@ class KafkaJsonClient:
         self._group_id = group_id
         self._brokers = brokers
 
-    def _consumer(self, topic: str) -> "Any":
+    def _consumer(self, topic: str) -> Any:
         from kafka import KafkaConsumer
 
         if topic not in self._consumers:

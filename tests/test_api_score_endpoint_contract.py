@@ -10,7 +10,7 @@ import pytest
 
 @pytest.fixture()
 def client():
-    fastapi = pytest.importorskip("fastapi")
+    pytest.importorskip("fastapi")
     from fastapi.testclient import TestClient
 
     from fraudstream.api.app import app

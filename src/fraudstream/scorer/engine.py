@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Iterable, Sequence
 
 import numpy as np
 
@@ -30,7 +30,7 @@ class ScoreEngine:
         self.feature_names = list(feature_names)
 
     @classmethod
-    def from_registry(cls, settings: Settings | None = None) -> "ScoreEngine":
+    def from_registry(cls, settings: Settings | None = None) -> ScoreEngine:
         settings = settings or get_settings()
         reg = Registry(settings.model_dir)
         detectors = [reg.load_detector(name) for name in ("iforest", "ae", "mlp")]

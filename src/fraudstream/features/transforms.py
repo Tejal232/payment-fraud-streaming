@@ -81,8 +81,15 @@ def heuristic_score(features: dict[str, float]) -> float:
     """Unsupervised z-score baseline: also the fallback scorer pre-training.
 
     Working glue so the API and CI smoke path run without model artifacts.
+
+    This value is published as ``per_model["fused"]``, whose contract is the
+    unit interval (``/score`` asserts it and the alert layer thresholds it at
+    0.5), so it is clamped at both ends. Spending *less* than a card's own norm
+    is merely benign, not anti-fraud evidence, so a negative z saturates at 0
+    instead of driving the score negative: a $1 charge on a card that usually
+    spends ~$1000 puts ``amount_z_1h`` near -31 and scored -14.9 unclamped.
     """
     z = max(features.get("amount_z_1h", 0.0), features.get("amount_z_24h", 0.0))
     burst = min(features.get("cnt_1min", 0.0) / 10.0, 1.0)
     geo = min(features.get("country_switch_24h", 0.0) / 3.0, 1.0)
-    return min(0.9 * z / 6.0 + 0.6 * burst + 0.6 * geo, 1.0)
+    return min(max(0.9 * z / 6.0 + 0.6 * burst + 0.6 * geo, 0.0), 1.0)

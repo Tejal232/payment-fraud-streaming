@@ -47,7 +47,10 @@ class ReplayResult:
     def budget_point(self, eval_start: float, eval_end: float, budget: float,
                      maturity_window: float = 0.0) -> BudgetPoint:
         s, y, m = self.eval_slice(eval_start, eval_end, maturity_window)
-        return pr_at_alert_budget(s[m], y[m], budget)
+        # Hand the mask to the metric instead of pre-applying it: masked_fraction is
+        # derived from that argument, so pre-masking reported "0% excluded" for a
+        # window where the maturity mask dropped everything.
+        return pr_at_alert_budget(s, y, budget, mask=m)
 
     def cost_loss(self, eval_start: float, eval_end: float, budget: float,
                   s: Settings) -> float:

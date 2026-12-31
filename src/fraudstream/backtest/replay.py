@@ -98,7 +98,7 @@ def run_replay(events: Sequence[tuple[Transaction, int]],
         lag = np.inf
         pending.append((txn.ts + lag_seconds, txn.txn_id, truth))
         res.landed_lag = np.append(res.landed_lag, lag)
-        budget.observe(1)
+        budget.observe(1, now=txn.ts)
         if rec.per_model["fused"] >= 0.5:
             budget.try_alert(txn.ts)
         if update_every and (i + 1) % update_every == 0:

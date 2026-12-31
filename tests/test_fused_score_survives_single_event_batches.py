@@ -121,7 +121,7 @@ def test_budget_goes_to_the_riskiest_events_not_the_first_arrivals() -> None:
         def __init__(self, tokens: int) -> None:
             self.tokens = tokens
 
-        def observe(self, n: int = 1) -> None:
+        def observe(self, n: int = 1, now: float | None = None) -> None:
             pass
 
         def try_alert(self, now: float, burst: float = 1.0) -> bool:
